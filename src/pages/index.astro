@@ -1,18 +1,6 @@
 ---
-const postModules = import.meta.glob('./blog/*.md', { eager: true });
-
-const posts = Object.entries(postModules)
-  .map(([filepath, mod]: [string, any]) => {
-    const slug = filepath.replace(/^\.\/blog\//, '').replace(/\.md$/, '');
-    return {
-      url: `/blog/${slug}/`,
-      title: mod.frontmatter?.title ?? slug,
-      date: mod.frontmatter?.date ?? '',
-    };
-  })
-  .sort((a, b) => (a.date > b.date ? -1 : 1));
-
-const latestPost = posts[0];
+// トップは super-hiko14.com にまとめたので、そっちへ飛ばす(/blog/ と /diary/ はこのまま)
+const TO = 'https://super-hiko14.com/';
 ---
 
 <!DOCTYPE html>
@@ -20,48 +8,16 @@ const latestPost = posts[0];
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Super Hiko14.me</title>
-  <meta name="description" content="Super Hiko14のパーソナルサイトです。">
-  <link rel="icon" href="https://super-hiko14.me/favicon.ico">
-  <link rel="icon" type="image/png" href="https://super-hiko14.me/favicon.png">
-  <link rel="stylesheet" href="/main.css">
-  <script src="/main.js" is:inline></script>
-  <link rel="canonical" href="https://super-hiko14.com/">
+  <meta name="robots" content="noindex">
+  <title>Super Hiko14</title>
+  <link rel="canonical" href={TO}>
+  <meta http-equiv="refresh" content={`0;url=${TO}`}>
+  <script is:inline define:vars={{ TO }}>location.replace(TO);</script>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#dcede1;color:#607363;font-family:sans-serif}
+  </style>
 </head>
-
 <body>
-  <main class="container">
-    <header class="hero">
-      <div class="home-sprite pop" style="--i:0"><img src="https://super-hiko14.com/sozai/images/eee.png" width="28" height="31" alt="Super Hiko14"></div>
-      <h1 class="title pop" style="--i:1">思ったことと、日々のこと</h1>
-      <p class="description pop" style="--i:2">
-        Super Hiko14の個人サイトです。<br>
-        真面目に考えたことは<a href="blog/">ブログ</a>に、<br>
-        どうでもいい日々のことは<a href="diary/">日記</a>にだらだら書いてます。
-      </p>
-    </header>
-
-    <div class="tool-list">
-      <a href="blog/" class="tool-item pop" style="--i:3">
-        <div class="tool-item-inner">
-          <div class="tool-item-title">Blog</div>
-          <p class="tool-item-description">
-            {latestPost ? `最新: ${latestPost.title}` : '多分不定期更新'}
-          </p>
-        </div>
-        <span class="tool-item-arrow" aria-hidden="true">›</span>
-      </a>
-      <a href="diary/" class="tool-item pop" style="--i:4">
-        <div class="tool-item-inner">
-          <div class="tool-item-title">Diary</div>
-          <p class="tool-item-description">365日一行日記</p>
-        </div>
-        <span class="tool-item-arrow" aria-hidden="true">›</span>
-      </a>
-    </div>
-  </main>
-  <footer class="footer">
-    <p class="footer-bottom">© 2026 Super Hiko14</p>
-  </footer>
+  <p><a href={TO} style="color:inherit">super-hiko14.com</a> へ移動します…</p>
 </body>
 </html>
