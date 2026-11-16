@@ -536,6 +536,13 @@
     function openPanel() {
       scrim.style.display = 'block';
       document.body.style.overflow = 'hidden';
+      // いま読んでいる見出しが見える位置まで、目次を送っておく
+      const list = document.getElementById('toc-list-mobile');
+      const current = list.querySelector('.toc-link.is-active');
+      if (current) {
+        const delta = current.getBoundingClientRect().top - list.getBoundingClientRect().top;
+        list.scrollTop = Math.max(0, list.scrollTop + delta - list.clientHeight / 3);
+      }
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           panel.classList.add('is-open');

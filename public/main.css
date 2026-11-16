@@ -326,13 +326,13 @@ a{color:inherit;text-decoration-line:underline;text-decoration-thickness:2px;tex
     linear-gradient(45deg,transparent calc(50% - 1.5px),var(--ink) calc(50% - 1.5px) calc(50% + 1.5px),transparent calc(50% + 1.5px)),
     linear-gradient(-45deg,transparent calc(50% - 1.5px),var(--ink) calc(50% - 1.5px) calc(50% + 1.5px),transparent calc(50% + 1.5px));
 }
-.toc-panel > .toc-list{flex:1;overflow-y:auto;padding:10px 20px 24px;overscroll-behavior:contain;gap:0}
-.toc-panel .toc-link{display:flex;align-items:center;justify-content:space-between;padding:9px 0 9px 4px}
+.toc-panel > .toc-list{flex:1;overflow-y:auto;padding:10px 20px 24px;overscroll-behavior:contain;gap:0;align-content:start}   /* 上から詰める（項目が少ないときに縦へ引きのばされない） */
+.toc-panel .toc-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0 9px 4px}
 .toc-panel .toc-link[data-level="2"]{padding-left:20px}
 .toc-panel .toc-link[data-level="3"]{padding-left:36px}
 .toc-panel .toc-link[data-level="4"]{padding-left:52px}
 .toc-panel .toc-link::before{display:none}
-.toc-panel .toc-link-arrow{display:inline;color:var(--line);transition:transform .15s steps(3)}
+.toc-panel .toc-link-arrow{display:inline;flex:none;color:var(--line);transition:transform .15s steps(3)}
 .toc-panel .toc-link:hover .toc-link-arrow{transform:translateX(4px);color:var(--ink)}
 
 @media (max-width:980px){
