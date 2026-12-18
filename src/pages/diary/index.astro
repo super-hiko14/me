@@ -1,7 +1,49 @@
 ---
+import SiteHeader from '../../components/SiteHeader.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
 import diaryData from '../../data/diary-entries.json';
 
-const monthGroups = diaryData.months;
+type Entry = { date: string; text: string; images?: { src: string; alt?: string }[] };
+const monthGroups = diaryData.months as { label: string; entries: Entry[] }[];
+
+const DOW = ['日', '月', '火', '水', '木', '金', '土'];
+const pad = (n: number) => String(n).padStart(2, '0');
+const key = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+
+// 「2026.10」+「27」→ 本当にある日付なら Date、なければ null
+function toDate(label: string, day: string) {
+  const [y, m] = label.split('.').map(Number);
+  const d = Number(day);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d ? dt : null;
+}
+
+// 書いた日の一覧と、画像の枚数
+const written = new Set<string>();
+let imageCount = 0;
+let first: Date | null = null;
+for (const g of monthGroups) for (const e of g.entries) {
+  imageCount += e.images?.length ?? 0;
+  const dt = toDate(g.label, e.date);
+  if (!dt) continue;
+  written.add(key(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()));
+  if (!first || dt < first) first = dt;
+}
+const start = first ?? new Date();
+const total = 365;
+const days = written.size;
+
+// 365 マスのカレンダー(はじめた日から 1 年ぶん)。週ごとに縦に並べる
+const cells: { key: string; label: string; on: boolean; month: number; day: number }[] = [];
+for (let i = 0; i < total; i++) {
+  const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+  const k = key(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+  cells.push({ key: k, label: `${dt.getMonth() + 1}/${dt.getDate()}(${DOW[dt.getDay()]})`, on: written.has(k), month: dt.getMonth() + 1, day: dt.getDate() });
+}
+const lead = start.getDay();   // 最初の週の、はじめた日より前の空きマス
+const startText = `${start.getFullYear()}.${pad(start.getMonth() + 1)}.${pad(start.getDate())}`;
+const endDate = new Date(start.getFullYear(), start.getMonth(), start.getDate() + total - 1);
+const endText = `${endDate.getFullYear()}.${pad(endDate.getMonth() + 1)}.${pad(endDate.getDate())}`;
 ---
 
 <!DOCTYPE html>
@@ -10,7 +52,14 @@ const monthGroups = diaryData.months;
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Diary — Super Hiko14.me</title>
-  <meta name="description" content="一行日記。">
+  <meta name="description" content="365日だけ綴られる、Super Hiko14の一行日記。">
+  <link rel="canonical" href="https://super-hiko14.me/diary/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="365日一行日記 — Super Hiko14.me">
+  <meta property="og:description" content="365日だけ綴られる、Super Hiko14の一行日記。">
+  <meta property="og:url" content="https://super-hiko14.me/diary/">
+  <meta property="og:image" content="https://super-hiko14.com/sozai/images/eee.png">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" href="https://super-hiko14.me/favicon.ico">
   <link rel="icon" type="image/png" href="https://super-hiko14.me/favicon.png">
   <link rel="stylesheet" href="/main.css">
@@ -20,39 +69,73 @@ const monthGroups = diaryData.months;
 <body class="diary-page">
   <main class="container diary-container">
     <header class="page-head">
-      <div class="page-head-top">
-        <a href="https://super-hiko14.me/" class="home-sprite" aria-label="トップへ戻る"><img src="https://super-hiko14.com/sozai/images/eee.png" width="28" height="31" alt=""></a>
-      </div>
+      <SiteHeader current="diary" />
       <p class="sub-title">365日だけ綴られる— / Written only for 365 days—</p>
       <h1 class="title">365日一行日記</h1>
     </header>
 
+    <!-- 365 日のうち何日書いたか -->
+    <section class="diary-progress pop" style="--i:2" aria-label="記録">
+      <div class="diary-progress-head">
+        <p><span class="diary-progress-num">{days}</span> / {total} 日</p>
+        <p class="diary-progress-range">{startText} 〜 {endText}</p>
+      </div>
+      <div class="px-bar" role="progressbar" aria-valuemin="0" aria-valuemax={total} aria-valuenow={days} aria-label={`${total}日のうち${days}日書いた`}>
+        <span style={`width:${(days / total * 100).toFixed(2)}%`}></span>
+      </div>
+      <dl class="stat-row">
+        <div><dt>のこり</dt><dd>{Math.max(0, total - days)} 日</dd></div>
+        <div><dt>写真</dt><dd>{imageCount} 枚</dd></div>
+        <div><dt>書いた月</dt><dd>{monthGroups.length} か月</dd></div>
+      </dl>
+
+      <!-- ドットのカレンダー(1マス = 1日。押すとその日へ) -->
+      <div class="dot-cal-wrap">
+        <div class="dot-cal" style={`--lead:${lead}`}>
+          {cells.map((c, i) => c.on
+            ? <a class="dot on" href={`#d${c.key}`} title={c.label} aria-label={`${c.label} の日記`} style={i === 0 ? `grid-row-start:${lead + 1}` : undefined}></a>
+            : <span class="dot" title={c.label} data-day={c.key} style={i === 0 ? `grid-row-start:${lead + 1}` : undefined}></span>)}
+        </div>
+      </div>
+      <p class="dot-cal-legend"><span class="dot"></span>まだ <span class="dot on"></span>書いた日 <span class="dot today-mark"></span>今日</p>
+    </section>
+
+    <!-- 月へジャンプ -->
+    <nav class="month-jump pop" style="--i:3" aria-label="月へ移動">
+      {monthGroups.map((g) => <a href={`#m${g.label.replace('.', '-')}`} class="month-chip">{g.label.split('.')[1]}月</a>)}
+    </nav>
+
     <div class="diary-entries">
       {monthGroups.map((month, mi) => (
-        <div class="diary-month-group" style={`--i:${mi + 2}`}>
+        <div class="diary-month-group" id={`m${month.label.replace('.', '-')}`} style={`--i:${mi + 2}`}>
           <div class="diary-month-label">{month.label}</div>
           <ul class="diary-list">
-            {month.entries.map((entry) => (
-              <li class="diary-entry">
-                <span class="diary-date">{entry.date}</span>
-                <span class="diary-text" set:html={entry.text} />
-                {entry.images && entry.images.length > 0 && (
-                  <div class="diary-media-panel">
-                    {entry.images.map((img) => (
-                      <img src={img.src} alt={img.alt ?? '日記の画像'} loading="lazy" decoding="async" role="button" tabindex="0" />
-                    ))}
+            {month.entries.map((entry) => {
+              const dt = toDate(month.label, entry.date);
+              const id = dt ? `d${key(dt.getFullYear(), dt.getMonth() + 1, dt.getDate())}` : undefined;
+              return (
+                <li class="diary-entry" id={id}>
+                  <span class="diary-date">{entry.date}</span>
+                  <div class="diary-body">
+                    {dt && <span class="diary-dow" data-dow={dt.getDay()}>{DOW[dt.getDay()]}</span>}
+                    <span class="diary-text" set:html={entry.text} />
                   </div>
-                )}
-              </li>
-            ))}
+                  {entry.images && entry.images.length > 0 && (
+                    <div class="diary-media-panel">
+                      {entry.images.map((img) => (
+                        <img src={img.src} alt={img.alt ?? '日記の画像'} loading="lazy" decoding="async" role="button" tabindex="0" />
+                      ))}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}
     </div>
   </main>
-  <footer class="footer">
-    <p class="footer-bottom">© 2026 Super Hiko14</p>
-  </footer>
+  <SiteFooter />
 
   <!-- Lightbox Modal -->
   <div class="diary-lightbox" id="diaryLightbox" hidden>
@@ -68,5 +151,28 @@ const monthGroups = diaryData.months;
     </div>
   </div>
 
+  <!-- 今日のマスに印をつける(ビルドした日ではなく、見ている日) -->
+  <script is:inline>
+    (function () {
+      var n = new Date(), p = function (x) { return String(x).padStart(2, '0'); };
+      var k = n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+      var el = document.querySelector('.dot-cal [data-day="' + k + '"], .dot-cal a[href="#d' + k + '"]');
+      if (el) el.classList.add('today');
+
+      // いま見ている月のボタンを濃くする
+      var chips = {};
+      document.querySelectorAll('.month-chip').forEach(function (c) { chips[c.getAttribute('href').slice(1)] = c; });
+      if (!('IntersectionObserver' in window)) return;
+      var io = new IntersectionObserver(function (list) {
+        list.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          Object.keys(chips).forEach(function (id) { chips[id].classList.toggle('is-active', id === e.target.id); });
+          var c = chips[e.target.id];
+          if (c) c.parentNode.scrollTo({ left: c.offsetLeft - 20, behavior: 'smooth' });
+        });
+      }, { rootMargin: '-60px 0px -70% 0px' });
+      document.querySelectorAll('.diary-month-group').forEach(function (g) { io.observe(g); });
+    })();
+  </script>
 </body>
 </html>

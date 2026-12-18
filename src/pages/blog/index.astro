@@ -1,21 +1,14 @@
 ---
 // src/pages/blog/index.astro
+import SiteHeader from '../../components/SiteHeader.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { getPosts } from '../../lib/posts';
+const posts = getPosts();
 
-const postModules = import.meta.glob('./*.md', { eager: true });
-
-const posts = Object.entries(postModules)
-  .map(([filepath, mod]: [string, any]) => {
-    const slug = filepath.replace(/^\.\//, '').replace(/\.md$/, '');
-    return {
-      url: `/blog/${slug}/`,
-      title: mod.frontmatter?.title ?? slug,
-      date: mod.frontmatter?.date ?? '',
-      category: mod.frontmatter?.category ?? '',
-    };
-  })
-  .sort((a, b) => (a.date > b.date ? -1 : 1));
-
-const categories = ['All', ...new Set(posts.map((p) => p.category).filter(Boolean))];
+const counts = new Map<string, number>();
+for (const p of posts) if (p.category) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+const categories = [{ name: 'All', count: posts.length }, ...[...counts].map(([name, count]) => ({ name, count }))];
+const lastUpdated = posts[0]?.date ?? '';
 ---
 
 <!DOCTYPE html>
@@ -24,13 +17,14 @@ const categories = ['All', ...new Set(posts.map((p) => p.category).filter(Boolea
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Blog — Super Hiko14.me</title>
-    <meta name="description" content="Super Hiko14のブログです。" />
+    <meta name="description" content="Super Hiko14のブログです。日常・感想・愚痴などを気ままに。" />
     <link rel="canonical" href="https://super-hiko14.me/blog/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Blog — Super Hiko14.me" />
     <meta property="og:description" content="Super Hiko14のブログです。" />
     <meta property="og:url" content="https://super-hiko14.me/blog/" />
     <meta property="og:site_name" content="Super Hiko14.me" />
+    <meta property="og:image" content="https://super-hiko14.com/sozai/images/eee.png" />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" href="https://super-hiko14.me/favicon.ico" />
     <link rel="icon" type="image/png" href="https://super-hiko14.me/favicon.png" />
@@ -41,63 +35,51 @@ const categories = ['All', ...new Set(posts.map((p) => p.category).filter(Boolea
   <body>
     <main class="container">
       <header class="page-head">
-        <div class="page-head-top">
-          <a href="https://super-hiko14.me/" class="home-sprite" aria-label="トップへ戻る"><img src="https://super-hiko14.com/sozai/images/eee.png" width="28" height="31" alt=""></a>
-        </div>
+        <SiteHeader current="blog" />
         <h1 class="title">ブログ</h1>
+        <p class="sub-title">多分超不定期更新。日常とか感想とか愚痴とか。</p>
+        <dl class="stat-row">
+          <div><dt>記事</dt><dd>{posts.length}</dd></div>
+          <div><dt>カテゴリ</dt><dd>{counts.size}</dd></div>
+          <div><dt>最終更新</dt><dd>{lastUpdated}</dd></div>
+        </dl>
       </header>
 
       <!-- フィルター & 検索 -->
       <div class="blog-controls pop" style="--i:2">
         <div class="search-box">
-          <input
-            type="text"
-            id="blog-search"
-            placeholder="記事を検索..."
-            autocomplete="off"
-            aria-label="記事を検索"
-          />
+          <input type="text" id="blog-search" placeholder="記事を検索..." autocomplete="off" aria-label="記事を検索" />
         </div>
         <div class="filter-buttons" role="group" aria-label="カテゴリフィルター">
           {categories.map((cat) => (
-            <button
-              class:list={['filter-btn', cat === 'All' && 'active']}
-              data-category={cat}
-              aria-pressed={cat === 'All' ? 'true' : 'false'}
-            >
-              {cat}
+            <button class:list={['filter-btn', cat.name === 'All' && 'active']} data-category={cat.name} aria-pressed={cat.name === 'All' ? 'true' : 'false'}>
+              {cat.name}<span class="filter-count">{cat.count}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <!-- 記事一覧 -->
+      <!-- 記事一覧(いちばん新しい記事は大きく) -->
       <div class="blog-list" id="blog-list">
         {posts.map((post, i) => (
-          <div
-            class="blog-entry pop"
-            style={`--i:${i + 3}`}
-            data-category={post.category ?? ''}
-            data-title={post.title ?? ''}
-          >
+          <div class:list={['blog-entry pop', i === 0 && 'blog-entry--latest']} style={`--i:${i + 3}`}
+               data-category={post.category} data-title={`${post.title} ${post.excerpt}`}>
             <a href={post.url} class="blog-item">
+              {i === 0 && <span class="blog-item-badge">NEW</span>}
               <span class="blog-item-meta">
                 <span class="blog-item-date">{post.date}</span>
                 {post.category && <span class="blog-item-category">{post.category}</span>}
+                <span>約{post.minutes}分</span>
               </span>
               <span class="blog-item-title">{post.title}</span>
+              <span class="blog-item-excerpt">{post.excerpt}</span>
               <span class="blog-item-arrow" aria-hidden="true">›</span>
             </a>
           </div>
         ))}
       </div>
-      <p class="no-results" id="no-results" style="display:none;">
-        記事が見つかりませんでした。
-      </p>
+      <p class="no-results" id="no-results" style="display:none;">記事が見つかりませんでした。</p>
     </main>
-  <footer class="footer">
-    <p class="footer-bottom">© 2026 Super Hiko14</p>
-  </footer>
-
+    <SiteFooter />
   </body>
 </html>

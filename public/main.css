@@ -163,7 +163,7 @@ a{color:inherit;text-decoration-line:underline;text-decoration-thickness:2px;tex
    フッター：コピーライトだけ
    ========================================================================== */
 .footer{
-  width:min(100% - 40px,600px);margin:64px auto 0;
+  width:min(100% - 40px,600px);margin:72px auto 0;padding-top:20px;border-top:3px dotted color-mix(in srgb,var(--line) 45%,transparent);
   padding:0 0 calc(24px + env(safe-area-inset-bottom,0px));
   text-align:center;color:var(--line);
 }
@@ -379,6 +379,141 @@ a{color:inherit;text-decoration-line:underline;text-decoration-thickness:2px;tex
 .diary-lightbox-counter{min-width:5em;text-align:center}
 .diary-lightbox-prev,.diary-lightbox-next{width:44px;height:44px;display:grid;place-items:center;font-size:var(--fs-l);line-height:1}
 .diary-lightbox-close{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:2;width:44px;height:44px}
+
+/* ==========================================================================
+   リニューアルで足したもの(上のナビ・数字の列・記事の書き出し・書いた人・
+   日記の進み具合とドットのカレンダー・月ジャンプ・下のリンク)
+   ========================================================================== */
+
+/* ---------- 上のナビ:絵 + サイト名 + タブ ---------- */
+.site-nav{display:flex;align-items:flex-end;gap:16px;margin-bottom:26px;width:100%}
+.site-nav-body{display:flex;flex-direction:column;gap:6px;min-width:0}
+.site-name{color:var(--line);text-decoration:none;line-height:1.3}
+.site-name span{opacity:.7}
+.site-name:hover{color:var(--ink)}
+.site-tabs{display:flex;flex-wrap:wrap;gap:6px 8px;list-style:none}
+.site-tab{
+  --p:3px;position:relative;isolation:isolate;display:inline-block;
+  padding:calc(0px + var(--p)) calc(12px + var(--p));line-height:1.7;text-decoration:none;color:var(--ink);
+  background:var(--px-line,var(--line));
+  clip-path:polygon(0 calc(var(--p)*2),var(--p) calc(var(--p)*2),var(--p) var(--p),calc(var(--p)*2) var(--p),calc(var(--p)*2) 0,calc(100% - var(--p)*2) 0,calc(100% - var(--p)*2) var(--p),calc(100% - var(--p)) var(--p),calc(100% - var(--p)) calc(var(--p)*2),100% calc(var(--p)*2),100% calc(100% - var(--p)*2),calc(100% - var(--p)) calc(100% - var(--p)*2),calc(100% - var(--p)) calc(100% - var(--p)),calc(100% - var(--p)*2) calc(100% - var(--p)),calc(100% - var(--p)*2) 100%,calc(var(--p)*2) 100%,calc(var(--p)*2) calc(100% - var(--p)),var(--p) calc(100% - var(--p)),var(--p) calc(100% - var(--p)*2),0 calc(100% - var(--p)*2));
+  transition:background-color .15s ease;
+}
+.site-tab::before{
+  content:"";position:absolute;inset:var(--p);z-index:-1;background:var(--px-fill,var(--paper));
+  transition:background-color .15s ease;
+}
+.site-tab:hover{--px-line:var(--ink);--px-fill:var(--hover)}
+.site-tab:focus-visible{--px-line:var(--ink);--px-fill:var(--mark);outline:none}
+.site-tab.is-current{--px-line:var(--ink);--px-fill:var(--ink);color:var(--paper)}
+.site-tab--out{color:var(--line)}
+.site-tab--out span{display:inline-block;transition:transform .15s steps(3)}
+.site-tab--out:hover span{transform:translate(2px,-2px)}
+
+/* ---------- 数字の列(記事数・のこり日数など) ---------- */
+.stat-row{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 0;color:var(--line)}
+.stat-row div{display:flex;align-items:baseline;gap:.5em}
+.stat-row dt{font-size:13px}
+.stat-row dd{margin:0;color:var(--ink)}
+
+/* ---------- ブログ一覧:件数・書き出し・いちばん新しい記事 ---------- */
+.filter-count{margin-left:.5em;color:var(--line);font-size:13px}
+.filter-btn.active .filter-count,.filter-btn[aria-pressed="true"] .filter-count{color:var(--mark)}
+.blog-item-excerpt{
+  grid-column:1;margin-top:4px;color:var(--line);font-size:14px;line-height:1.75;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+.blog-entry--latest .blog-item{--p:5px;padding:calc(16px + var(--p)) calc(22px + var(--p))}
+.blog-entry--latest .blog-item-title{font-size:var(--fs-l);line-height:1.5;margin-top:2px}
+.blog-entry--latest .blog-item-excerpt{-webkit-line-clamp:3;font-size:15px}
+.blog-item-badge{
+  grid-column:1;justify-self:start;margin-bottom:6px;padding:0 8px;line-height:1.6;font-size:13px;
+  background:var(--ink);color:var(--paper);
+}
+.blog-item:hover .blog-item-badge{background:var(--line)}
+
+/* ---------- 記事:カテゴリのリンク・書いた人・関連記事 ---------- */
+.page-head > .blog-back-link{margin:-6px 0 12px}
+.post-category{color:inherit;text-decoration:none}
+.post-category:hover{color:var(--ink);text-decoration:underline}
+.author-card{
+  --p:4px;position:relative;isolation:isolate;
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;
+  margin-top:44px;padding:calc(16px + var(--p)) calc(20px + var(--p));
+  background:var(--line);
+  clip-path:polygon(0 calc(var(--p)*3),var(--p) calc(var(--p)*3),var(--p) calc(var(--p)*2),calc(var(--p)*2) calc(var(--p)*2),calc(var(--p)*2) var(--p),calc(var(--p)*3) var(--p),calc(var(--p)*3) 0,calc(100% - var(--p)*3) 0,calc(100% - var(--p)*3) var(--p),calc(100% - var(--p)*2) var(--p),calc(100% - var(--p)*2) calc(var(--p)*2),calc(100% - var(--p)) calc(var(--p)*2),calc(100% - var(--p)) calc(var(--p)*3),100% calc(var(--p)*3),100% calc(100% - var(--p)*3),calc(100% - var(--p)) calc(100% - var(--p)*3),calc(100% - var(--p)) calc(100% - var(--p)*2),calc(100% - var(--p)*2) calc(100% - var(--p)*2),calc(100% - var(--p)*2) calc(100% - var(--p)),calc(100% - var(--p)*3) calc(100% - var(--p)),calc(100% - var(--p)*3) 100%,calc(var(--p)*3) 100%,calc(var(--p)*3) calc(100% - var(--p)),calc(var(--p)*2) calc(100% - var(--p)),calc(var(--p)*2) calc(100% - var(--p)*2),var(--p) calc(100% - var(--p)*2),var(--p) calc(100% - var(--p)*3),0 calc(100% - var(--p)*3));
+}
+.author-card::before{content:"";position:absolute;inset:var(--p);z-index:-1;background:var(--paper)}
+.author-sprite{width:72px;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+.author-label{color:var(--line);font-size:13px;line-height:1.5}
+.author-name{font-size:20px;line-height:1.5}
+.author-text{color:var(--line);font-size:14px;line-height:1.8;margin-top:2px}
+.author-links{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:14px}
+@media (max-width:480px){.author-card{grid-template-columns:1fr;justify-items:start}.author-sprite{width:56px}}
+
+.sec-title{display:flex;align-items:center;gap:.6em;margin:36px 0 10px;color:var(--line)}
+.sec-title::before{content:"";width:8px;height:8px;flex:none;background:currentColor}
+.sec-title::after{content:"";flex:1;height:3px;background:currentColor;opacity:.35}
+.related-list{list-style:none;display:grid;gap:4px}
+.related-list a{display:block;text-decoration:none;padding:4px 0;line-height:1.7}
+.related-list a:hover{text-decoration:underline}
+.related-date{color:var(--line);margin-right:1em;font-size:14px}
+
+/* ---------- 日記:進み具合のバー ---------- */
+.diary-progress{margin:-8px 0 30px}
+.diary-progress-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:8px}
+.diary-progress-num{font-size:32px;line-height:1}
+.diary-progress-range{color:var(--line);font-size:13px}
+.px-bar{height:16px;padding:3px;background:linear-gradient(var(--paper),var(--paper)) content-box,var(--line)}
+.px-bar span{
+  display:block;height:100%;
+  background:repeating-linear-gradient(90deg,var(--line) 0 6px,var(--ink) 6px 8px);   /* ドットが積み上がった感じ */
+}
+
+/* ---------- 日記:ドットのカレンダー(GitHub の草みたいなもの) ---------- */
+.dot-cal-wrap{container-type:inline-size;margin-top:18px}
+.dot-cal{
+  --gap:2px;
+  --s:clamp(4px,calc((100cqw - 52 * var(--gap)) / 53),11px);
+  display:grid;grid-template-rows:repeat(7,var(--s));grid-auto-flow:column;grid-auto-columns:var(--s);gap:var(--gap);
+}
+.dot{display:block;width:var(--s,10px);height:var(--s,10px);background:var(--hover);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 25%,transparent)}
+.dot.on{background:var(--line);box-shadow:none}
+a.dot.on:hover,a.dot.on:focus-visible{background:var(--ink);outline:none}
+.dot.today{outline:2px solid var(--ink);outline-offset:1px}
+.dot-cal-legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;color:var(--line);font-size:12px}
+.dot-cal-legend .dot{--s:10px;margin-left:8px}
+.dot-cal-legend .dot:first-child{margin-left:0}
+.dot-cal-legend .today-mark{outline:2px solid var(--ink);outline-offset:1px}
+
+/* ---------- 日記:月へジャンプ ---------- */
+.month-jump{
+  position:sticky;top:0;z-index:50;
+  display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;
+  margin:0 -20px 18px;padding:10px 20px;
+  background:color-mix(in srgb,var(--bg) 92%,transparent);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.month-jump::-webkit-scrollbar{display:none}
+.month-chip{
+  flex:none;padding:0 10px;line-height:1.8;text-decoration:none;color:var(--line);
+  box-shadow:inset 0 0 0 2px var(--line);
+}
+.month-chip:hover{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);background:var(--hover)}
+.month-chip.is-active{background:var(--ink);color:var(--paper);box-shadow:none}
+.diary-month-group,.diary-entry{scroll-margin-top:60px}
+
+/* ---------- 日記:曜日・飛んできた日の目印 ---------- */
+.diary-body{min-width:0;display:flex;align-items:baseline;gap:.6em}
+.diary-dow{flex:none;color:var(--line);font-size:13px}
+.diary-dow[data-dow="0"]{color:#b5524a}
+.diary-dow[data-dow="6"]{color:#4a6fb5}
+.diary-entry:target{background:linear-gradient(90deg,var(--mark),transparent);animation:pop .5s var(--fade)}
+
+/* ---------- 下のリンク ---------- */
+.footer-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;list-style:none;margin-bottom:10px}
+.footer-links a{color:var(--line);text-decoration:none}
+.footer-links a:hover{color:var(--ink);text-decoration:underline}
 
 /* ==========================================================================
    小さい画面・動きを減らす設定

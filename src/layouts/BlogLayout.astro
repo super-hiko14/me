@@ -1,5 +1,9 @@
 ---
 // src/layouts/BlogLayout.astro
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { getPosts, readingMinutes } from '../lib/posts';
+const posts = getPosts();
 
 export interface Props {
   frontmatter: {
@@ -14,37 +18,15 @@ export interface Props {
 const { title, date, category, description } = Astro.props.frontmatter;
 const pageDescription = description ?? `${title} — Super Hiko14のブログ記事`;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://super-hiko14.me').href;
+const minutes = readingMinutes(Astro.props.rawContent?.() ?? '');
 
-// 読了時間（日本語 約500字/分）
-const rawText = Astro.props.rawContent?.() ?? '';
-const readingMinutes = Math.max(1, Math.ceil(
-  rawText.replace(/[\s\n]/g, '').length / 500
-));
-
-// 前後のブログ記事を自動取得
-interface PostFM { title: string; date: string; category?: string; }
-const postModules = import.meta.glob<{ frontmatter: PostFM }>(
-  '../pages/blog/*.md',
-  { eager: true }
-);
-
-const sorted = Object.entries(postModules)
-  .filter(([, mod]) => mod.frontmatter?.title)
-  .map(([path, mod]) => {
-    const match = path.match(/\/([^/]+)\.md$/);
-    const slug = match?.[1] ?? '';
-    return { frontmatter: mod.frontmatter, url: `/blog/${slug}/` };
-  })
-  .sort((a, b) => {
-    const dA = (a.frontmatter.date || '').replace(/\./g, '-');
-    const dB = (b.frontmatter.date || '').replace(/\./g, '-');
-    return dA < dB ? 1 : dA > dB ? -1 : 0;
-  });
-
+// 前後の記事(posts は新しい順)
 const currentPath = Astro.url.pathname.replace(/\/$/, '');
-const idx = sorted.findIndex(p => p.url.replace(/\/$/, '') === currentPath);
-const prevPost = idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : null;
-const nextPost = idx > 0 ? sorted[idx - 1] : null;
+const idx = posts.findIndex(p => p.url.replace(/\/$/, '') === currentPath);
+const prevPost = idx >= 0 && idx < posts.length - 1 ? posts[idx + 1] : null;
+const nextPost = idx > 0 ? posts[idx - 1] : null;
+// 同じカテゴリのほかの記事(最大 3 件)
+const related = posts.filter((p, i) => i !== idx && category && p.category === category).slice(0, 3);
 ---
 
 <!DOCTYPE html>
@@ -60,6 +42,7 @@ const nextPost = idx > 0 ? sorted[idx - 1] : null;
     <meta property="og:description" content={pageDescription}>
     <meta property="og:url" content={canonicalUrl}>
     <meta property="og:site_name" content="Super Hiko14.me">
+    <meta property="og:image" content="https://super-hiko14.com/sozai/images/eee.png">
     <meta name="twitter:card" content="summary">
     <link rel="icon" href="https://super-hiko14.me/favicon.ico">
     <link rel="icon" type="image/png" href="https://super-hiko14.me/favicon.png">
@@ -73,14 +56,12 @@ const nextPost = idx > 0 ? sorted[idx - 1] : null;
 
       <!-- 記事ヘッダー -->
       <header class="page-head">
-        <div class="page-head-top">
-          <a href="https://super-hiko14.me/" class="home-sprite" aria-label="トップへ戻る"><img src="https://super-hiko14.com/sozai/images/eee.png" width="28" height="31" alt=""></a>
-          <a href="/blog/" class="blog-back-link" aria-label="Blog 一覧へ戻る"><span aria-hidden="true">‹</span>ブログ</a>
-        </div>
+        <SiteHeader current="post" />
+        <a href="/blog/" class="blog-back-link" aria-label="Blog 一覧へ戻る"><span aria-hidden="true">‹</span>ブログ</a>
         <div class="blog-post-meta">
-          {category && <span class="blog-item-category">{category}</span>}
+          {category && <a class="blog-item-category post-category" href={`/blog/?category=${encodeURIComponent(category)}`}>{category}</a>}
           <span class="blog-item-date">{date}</span>
-          <span class="blog-reading-time" aria-label={`読了時間 約${readingMinutes}分`}>約{readingMinutes}分</span>
+          <span class="blog-reading-time" aria-label={`読了時間 約${minutes}分`}>約{minutes}分</span>
         </div>
         <h1 class="blog-post-title">{title}</h1>
       </header>
@@ -88,15 +69,25 @@ const nextPost = idx > 0 ? sorted[idx - 1] : null;
       <!-- 本文 + 目次 の 2 カラム -->
       <div class="blog-post-layout">
 
-        <!-- 記事本文 -->
         <div class="blog-post-main">
           <article class="blog-content" id="blog-content">
             <slot />
           </article>
 
-          <div class="blog-post-footer">
-            <a href="/blog/" class="blog-back-link" aria-label="Blog 一覧へ戻る"><span aria-hidden="true">‹</span>ブログ一覧へ</a>
-          </div>
+          <!-- 書いた人 -->
+          <aside class="author-card" aria-label="この記事を書いた人">
+            <img class="author-sprite" src="https://super-hiko14.com/sozai/images/eee.png" width="28" height="31" alt="">
+            <div class="author-body">
+              <p class="author-label">この記事を書いた人</p>
+              <p class="author-name">Super Hiko14</p>
+              <p class="author-text">最近VRChatに引き籠り気味なVRChatter。Minecraft統合版のサーバー 高級ジェネ™ のオーナー。</p>
+              <p class="author-links">
+                <a href="https://super-hiko14.com/#about">About</a>
+                <a href="/diary/">日記</a>
+                <a href="https://x.com/KokyuJene" target="_blank" rel="noopener">X</a>
+              </p>
+            </div>
+          </aside>
 
           <!-- 前後の記事ナビ -->
           {(prevPost || nextPost) && (
@@ -104,19 +95,34 @@ const nextPost = idx > 0 ? sorted[idx - 1] : null;
               {prevPost && (
                 <a href={prevPost.url} class="blog-sibling blog-sibling--prev">
                   <span class="blog-sibling-dir"><span aria-hidden="true">‹</span> 前の記事</span>
-                  <span class="blog-sibling-title">{prevPost.frontmatter.title}</span>
-                  <span class="blog-sibling-date">{prevPost.frontmatter.date}</span>
+                  <span class="blog-sibling-title">{prevPost.title}</span>
+                  <span class="blog-sibling-date">{prevPost.date}</span>
                 </a>
               )}
               {nextPost && (
                 <a href={nextPost.url} class="blog-sibling blog-sibling--next">
                   <span class="blog-sibling-dir">次の記事 <span aria-hidden="true">›</span></span>
-                  <span class="blog-sibling-title">{nextPost.frontmatter.title}</span>
-                  <span class="blog-sibling-date">{nextPost.frontmatter.date}</span>
+                  <span class="blog-sibling-title">{nextPost.title}</span>
+                  <span class="blog-sibling-date">{nextPost.date}</span>
                 </a>
               )}
             </nav>
           )}
+
+          {related.length > 0 && (
+            <section class="related" aria-labelledby="relatedTitle">
+              <h2 class="sec-title" id="relatedTitle">「{category}」のほかの記事</h2>
+              <ul class="related-list">
+                {related.map((p) => (
+                  <li><a href={p.url}><span class="related-date">{p.date}</span>{p.title}</a></li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <div class="blog-post-footer">
+            <a href="/blog/" class="blog-back-link" aria-label="Blog 一覧へ戻る"><span aria-hidden="true">‹</span>ブログ一覧へ</a>
+          </div>
         </div>
 
         <!-- 目次(PC) -->
@@ -127,9 +133,7 @@ const nextPost = idx > 0 ? sorted[idx - 1] : null;
 
       </div>
     </main>
-  <footer class="footer">
-    <p class="footer-bottom">© 2026 Super Hiko14</p>
-  </footer>
+    <SiteFooter />
 
     <!-- スマホ用 ToC ボタン（フローティングピル） -->
     <button class="toc-mobile-btn" id="toc-mobile-btn" aria-label="目次を開く">

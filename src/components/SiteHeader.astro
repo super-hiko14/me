@@ -1,0 +1,26 @@
+---
+// どのページでも同じ、上のナビ(絵・サイト名・ブログ/日記/ポートフォリオ)
+export interface Props { current?: 'blog' | 'diary' | 'post'; }
+const { current } = Astro.props;
+const tabs = [
+  { key: 'blog', href: '/blog/', label: 'ブログ' },
+  { key: 'diary', href: '/diary/', label: '日記' },
+];
+---
+<nav class="site-nav" aria-label="サイト">
+  <a href="https://super-hiko14.com/" class="home-sprite" aria-label="Super Hiko14 のトップへ">
+    <img src="https://super-hiko14.com/sozai/images/eee.png" width="28" height="31" alt="">
+  </a>
+  <div class="site-nav-body">
+    <a class="site-name" href="/blog/">Super Hiko14<span>.me</span></a>
+    <ul class="site-tabs">
+      {tabs.map((t) => {
+        const on = current === t.key || (current === 'post' && t.key === 'blog');
+        return (
+          <li><a href={t.href} class:list={['site-tab', on && 'is-current']} aria-current={on ? 'page' : undefined}>{t.label}</a></li>
+        );
+      })}
+      <li><a href="https://super-hiko14.com/" class="site-tab site-tab--out">super-hiko14.com <span aria-hidden="true">↗</span></a></li>
+    </ul>
+  </div>
+</nav>
