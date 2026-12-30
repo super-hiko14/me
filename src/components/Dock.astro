@@ -1,0 +1,41 @@
+---
+// 一覧の画面の、下のカプセル(ブログ・日記・検索)と、右の丸いボタン(slot)
+import { I } from '../lib/icons';
+export interface Props { current: 'blog' | 'diary' }
+const { current } = Astro.props;
+const tabs = [
+  { key: 'blog', href: '/blog/', label: 'ブログ', icon: I.blog },
+  { key: 'diary', href: '/diary/', label: '日記', icon: I.diary },
+];
+---
+<div class="dock set" id="dock"><div>
+  <nav id="nav" aria-label="ページ" data-cur={current}>
+    <div class="nh"></div>
+    {tabs.map((t) => <div class="it" data-v={t.key}><a href={t.href} aria-label={t.label} title={t.label} aria-current={t.key === current ? 'page' : undefined}><Fragment set:html={t.icon} /><span>{t.label}</span></a></div>)}
+    <div class="it" data-v="search"><button aria-label="検索" title="検索" aria-expanded="false" set:html={I.search} /><input type="text" enterkeyhint="search" aria-label="検索" placeholder="検索" autocomplete="off" inert></div>
+  </nav>
+  <slot />
+</div></div>
+<script is:inline>
+  /* 選んだ項目だけが広がり、灰色の面が滑る。ほかのページから来たときは、そのページの位置から動かす */
+  function slideNav(sel) {
+    const n = document.getElementById('nav'), h = n.querySelector('.nh'), I = [...n.querySelectorAll('.it')];
+    const room = n.parentNode.clientWidth - 15 - 44 * (I.length - 1) - (n.nextElementSibling ? 67 : 0);
+    let x = 0;
+    for (const e of I) {
+      const on = e.dataset.v === sel, w = !on ? 44 : sel === 'search' ? Math.min(240, room) : e.firstElementChild.offsetWidth;
+      e.style.width = w + 'px'; e.classList.toggle('sel', on);
+      if (on) { h.style.width = w + 'px'; h.style.transform = `translateX(${x}px)`; }
+      x += w;
+    }
+    n.style.width = x + 15 + 'px';
+  }
+  {
+    const cur = document.getElementById('nav').dataset.cur;
+    let was; try { was = sessionStorage.getItem('me.tab'); sessionStorage.removeItem('me.tab'); } catch {}
+    slideNav(was || cur);
+    void document.getElementById('nav').offsetWidth;
+    document.getElementById('dock').classList.remove('set');
+    if (was && was !== cur) requestAnimationFrame(() => slideNav(cur));
+  }
+</script>

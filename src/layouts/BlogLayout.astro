@@ -1,157 +1,77 @@
 ---
-// src/layouts/BlogLayout.astro
-import SiteHeader from '../components/SiteHeader.astro';
-import SiteFooter from '../components/SiteFooter.astro';
+// ブログの記事(src/pages/blog/*.md)
+import Page from './Page.astro';
+import { I } from '../lib/icons';
 import { getPosts, readingMinutes } from '../lib/posts';
-const posts = getPosts();
+import { measure } from '../lib/photos';
 
 export interface Props {
-  frontmatter: {
-    title: string;
-    date: string;
-    category?: string;
-    description?: string;
-  };
+  frontmatter: { title: string; date: string; category?: string; description?: string };
   rawContent?: () => string;
 }
-
 const { title, date, category, description } = Astro.props.frontmatter;
-const pageDescription = description ?? `${title} — Super Hiko14のブログ記事`;
-const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://super-hiko14.me').href;
 const minutes = readingMinutes(Astro.props.rawContent?.() ?? '');
 
 // 前後の記事(posts は新しい順)
-const currentPath = Astro.url.pathname.replace(/\/$/, '');
-const idx = posts.findIndex(p => p.url.replace(/\/$/, '') === currentPath);
-const prevPost = idx >= 0 && idx < posts.length - 1 ? posts[idx + 1] : null;
-const nextPost = idx > 0 ? posts[idx - 1] : null;
-// 同じカテゴリのほかの記事(最大 3 件)
-const related = posts.filter((p, i) => i !== idx && category && p.category === category).slice(0, 3);
+const posts = getPosts();
+const path = Astro.url.pathname.replace(/\/?$/, '/');
+const at = posts.findIndex((p) => p.url === path);
+const others = [
+  { label: '次の記事', post: at > 0 ? posts[at - 1] : null },
+  { label: '前の記事', post: at >= 0 ? posts[at + 1] : null },
+].filter((o) => o.post);
+
+// 画像は、読み込みで下の文がずれないよう寸法を先に書いておく。public/ にない画像は出さない
+let html = await Astro.slots.render('default');
+for (const tag of new Set(html.match(/<img\b[^>]*>/g) ?? [])) {
+  const src = tag.match(/\ssrc="([^"]*)"/)?.[1] ?? '';
+  if (!src.startsWith('/')) continue;
+  const size = await measure(src);
+  if (!size) console.warn(`[blog] ${path} の画像が public にありません: ${src}`);
+  html = html.replaceAll(tag, size ? tag.replace('<img', `<img width="${size.w}" height="${size.h}" loading="lazy" decoding="async"`) : '');
+}
+html = html.replace(/<p>\s*<\/p>/g, '');
 ---
-
-<!DOCTYPE html>
-<html lang="ja">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{title} — Blog — Super Hiko14.me</title>
-    <meta name="description" content={pageDescription}>
-    <link rel="canonical" href={canonicalUrl}>
-    <meta property="og:type" content="article">
-    <meta property="og:title" content={title}>
-    <meta property="og:description" content={pageDescription}>
-    <meta property="og:url" content={canonicalUrl}>
-    <meta property="og:site_name" content="Super Hiko14.me">
-    <meta property="og:image" content="https://super-hiko14.com/sozai/images/eee.png">
-    <meta name="twitter:card" content="summary">
-    <link rel="icon" href="https://super-hiko14.me/favicon.ico">
-    <link rel="icon" type="image/png" href="https://super-hiko14.me/favicon.png">
-    <link rel="stylesheet" href="/main.css">
-    <script src="/main.js" is:inline></script>
-  </head>
-
-  <body>
-    <div class="blog-reading-progress" id="blog-reading-progress" aria-hidden="true"></div>
-    <main class="container container-wide">
-
-      <!-- 記事ヘッダー -->
-      <header class="page-head">
-        <SiteHeader current="post" />
-        <a href="/blog/" class="blog-back-link" aria-label="Blog 一覧へ戻る"><span aria-hidden="true">‹</span>ブログ</a>
-        <div class="blog-post-meta">
-          {category && <a class="blog-item-category post-category" href={`/blog/?category=${encodeURIComponent(category)}`}>{category}</a>}
-          <span class="blog-item-date">{date}</span>
-          <span class="blog-reading-time" aria-label={`読了時間 約${minutes}分`}>約{minutes}分</span>
-        </div>
-        <h1 class="blog-post-title">{title}</h1>
-      </header>
-
-      <!-- 本文 + 目次 の 2 カラム -->
-      <div class="blog-post-layout">
-
-        <div class="blog-post-main">
-          <article class="blog-content" id="blog-content">
-            <slot />
-          </article>
-
-          <!-- 書いた人 -->
-          <aside class="author-card" aria-label="この記事を書いた人">
-            <img class="author-sprite" src="https://super-hiko14.com/sozai/images/eee.png" width="28" height="31" alt="">
-            <div class="author-body">
-              <p class="author-label">この記事を書いた人</p>
-              <p class="author-name">Super Hiko14</p>
-              <p class="author-text">最近VRChatに引き籠り気味なVRChatter。Minecraft統合版のサーバー 高級ジェネ™ のオーナー。</p>
-              <p class="author-links">
-                <a href="https://super-hiko14.com/#about">About</a>
-                <a href="/diary/">日記</a>
-                <a href="https://x.com/KokyuJene" target="_blank" rel="noopener">X</a>
-              </p>
-            </div>
-          </aside>
-
-          <!-- 前後の記事ナビ -->
-          {(prevPost || nextPost) && (
-            <nav class="blog-sibling-nav" aria-label="前後の記事">
-              {prevPost && (
-                <a href={prevPost.url} class="blog-sibling blog-sibling--prev">
-                  <span class="blog-sibling-dir"><span aria-hidden="true">‹</span> 前の記事</span>
-                  <span class="blog-sibling-title">{prevPost.title}</span>
-                  <span class="blog-sibling-date">{prevPost.date}</span>
-                </a>
-              )}
-              {nextPost && (
-                <a href={nextPost.url} class="blog-sibling blog-sibling--next">
-                  <span class="blog-sibling-dir">次の記事 <span aria-hidden="true">›</span></span>
-                  <span class="blog-sibling-title">{nextPost.title}</span>
-                  <span class="blog-sibling-date">{nextPost.date}</span>
-                </a>
-              )}
-            </nav>
-          )}
-
-          {related.length > 0 && (
-            <section class="related" aria-labelledby="relatedTitle">
-              <h2 class="sec-title" id="relatedTitle">「{category}」のほかの記事</h2>
-              <ul class="related-list">
-                {related.map((p) => (
-                  <li><a href={p.url}><span class="related-date">{p.date}</span>{p.title}</a></li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <div class="blog-post-footer">
-            <a href="/blog/" class="blog-back-link" aria-label="Blog 一覧へ戻る"><span aria-hidden="true">‹</span>ブログ一覧へ</a>
-          </div>
-        </div>
-
-        <!-- 目次(PC) -->
-        <aside class="toc-sidebar" aria-label="目次">
-          <p class="toc-header-label">目次</p>
-          <ul class="toc-list" id="toc-list-pc"></ul>
-        </aside>
-
-      </div>
-    </main>
-    <SiteFooter />
-
-    <!-- スマホ用 ToC ボタン（フローティングピル） -->
-    <button class="toc-mobile-btn" id="toc-mobile-btn" aria-label="目次を開く">
-      <span class="toc-mobile-icon" aria-hidden="true"></span>
-      目次
-    </button>
-
-    <!-- スクリム -->
-    <div class="toc-scrim" id="toc-scrim"></div>
-
-    <!-- スマホ用サイドドロワー（右から） -->
-    <div class="toc-panel" id="toc-panel" role="dialog" aria-modal="true" aria-label="目次">
-      <div class="toc-panel-header">
-        <p class="toc-panel-title">目次</p>
-        <button class="toc-panel-close" id="toc-panel-close" aria-label="閉じる"></button>
-      </div>
-      <ul class="toc-list" id="toc-list-mobile"></ul>
+<Page title={`${title} — Blog — Super Hiko14.me`} ogTitle={title} description={description ?? `${title} — Super Hiko14のブログ記事`} path={path} type="article">
+  <div class="bar" id="bar"><div class="br">
+    <div class="pill"><a class="ib" id="ret" href="/blog/" title="ブログの一覧" aria-label="ブログの一覧" set:html={I.ret} /></div>
+    <div class="pill">
+      <span id="mins">約{minutes}分</span>
+      {html.match(/<h[1-4]\b/g)?.length! > 1 && <button class="ib" id="toc" title="目次" aria-label="目次" aria-expanded="false" set:html={I.toc} />}
+      <button class="ib" id="more" title="その他" aria-label="その他" aria-expanded="false" set:html={I.more} />
     </div>
-
-  </body>
-</html>
+  </div></div>
+  <main class="post">
+    <h1>{title}</h1>
+    <p class="meta"><time datetime={date.replaceAll('.', '-')}>{date}</time>{category && <a href={`/blog/?category=${encodeURIComponent(category)}`}><span class="tag">{category}</span></a>}</p>
+    <div class="trl"></div>
+    <article class="prose" id="ed" set:html={html} />
+    {others.length > 0 && <section>
+      <h2 class="hd">ほかの記事</h2>
+      <div class="box">
+        <div class="hl"></div>
+        {others.map(({ label, post }) => (
+          <div class="row"><a class="head" href={post!.url}>
+            <div><b>{post!.title}</b><span class="cap">{label}</span></div>
+            <span class="num">{post!.date}</span>
+            <Fragment set:html={I.chev} />
+          </a></div>
+        ))}
+        <div class="frame"></div>
+      </div>
+    </section>}
+    <section>
+      <h2 class="hd">書いた人</h2>
+      <div class="box">
+        <div class="hl"></div>
+        <div class="row"><a class="head" href="https://super-hiko14.com/#about">
+          <img class="sprite" src="https://super-hiko14.com/sozai/images/eee.png" width="28" height="31" alt="">
+          <div><b>Super Hiko14</b><span class="cap">最近VRChatに引き籠り気味なVRChatter。Minecraft統合版のサーバー 高級ジェネ™ のオーナー。</span></div>
+          <Fragment set:html={I.chev} />
+        </a></div>
+        <div class="frame"></div>
+      </div>
+    </section>
+  </main>
+  <div id="rail" aria-hidden="true"></div><div id="rl" aria-hidden="true"></div>
+</Page>

@@ -7,6 +7,7 @@ export interface Post {
   category: string;
   excerpt: string;    // 本文の書き出し
   minutes: number;    // 読了時間(日本語 約500字/分)
+  text: string;       // 本文(検索用)
 }
 
 interface Mod {
@@ -46,7 +47,8 @@ function build(): Post[] {
   .map(([path, m]) => {
     const slug = path.match(/\/([^/]+)\.md$/)?.[1] ?? '';
     const raw = m.rawContent?.() ?? '';
-    const text = m.frontmatter?.description ?? plainText(raw);
+    const body = plainText(raw);
+    const text = m.frontmatter?.description ?? body;
     return {
       url: `/blog/${slug}/`,
       slug,
@@ -55,6 +57,7 @@ function build(): Post[] {
       category: m.frontmatter?.category ?? '',
       excerpt: text.length > 90 ? text.slice(0, 90) + '…' : text,
       minutes: readingMinutes(raw),
+      text: body,
     };
   })
   .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));

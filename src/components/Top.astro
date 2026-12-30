@@ -1,0 +1,15 @@
+---
+// 一覧の画面の、いちばん上(絵・見出し・メニュー)
+import { I } from '../lib/icons';
+export interface Props { title: string; lead: string; note?: string }
+const { title, lead, note } = Astro.props;
+---
+<header>
+  <div class="top">
+    <a class="sprite" href="https://super-hiko14.com/" aria-label="super-hiko14.com"><img src="https://super-hiko14.com/sozai/images/eee.png" width="28" height="31" alt=""></a>
+    <h1>{title}</h1>
+    {note && <span class="num">{note}</span>}
+    <button class="ib" id="more" title="その他" aria-label="その他" aria-expanded="false" set:html={I.more} />
+  </div>
+  <p class="lead">{lead}</p>
+</header>

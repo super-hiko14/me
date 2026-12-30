@@ -1,0 +1,75 @@
+---
+// どのページでも同じ土台(head・明暗・フォント・メニュー)
+import css from '../styles/site.css?url';   // ?url:記事を読み込むだけの旧ページ(old_*)に混ざらないようにする
+import { I } from '../lib/icons';
+
+export interface Props {
+  title: string;
+  description: string;
+  path?: string;              // 正式な URL。ないページ(404)は検索に載せない
+  ogTitle?: string;
+  type?: 'website' | 'article';
+}
+const { title, description, path, ogTitle = title, type = 'website' } = Astro.props;
+const url = path && new URL(path, Astro.site).href;
+---
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{title}</title>
+  <meta name="description" content={description}>
+  <meta name="theme-color" content="#ffffff">
+  {url ? <Fragment>
+    <link rel="canonical" href={url}>
+    <meta property="og:type" content={type}>
+    <meta property="og:title" content={ogTitle}>
+    <meta property="og:description" content={description}>
+    <meta property="og:url" content={url}>
+    <meta property="og:site_name" content="Super Hiko14.me">
+    <meta property="og:image" content="https://super-hiko14.com/sozai/images/eee.png">
+    <meta name="twitter:card" content="summary">
+  </Fragment> : <meta name="robots" content="noindex">}
+  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href={css}>
+  <script is:inline>
+    /* ちらつかないよう、描く前に明暗を決める */
+    const look = { theme: 'auto' }, night = matchMedia('(prefers-color-scheme:dark)');
+    try { Object.assign(look, JSON.parse(localStorage.getItem('me.look'))); } catch {}
+    function paintTheme() {
+      const d = look.theme === 'auto' ? night.matches : look.theme === 'dark';
+      document.documentElement.dataset.theme = d ? 'dark' : 'light';
+      document.querySelector('meta[name=theme-color]').content = d ? '#171717' : '#ffffff';
+    }
+    paintTheme();
+    /* 記事から一覧へ戻ったら、見出しを元の行へ戻す。ブログと日記の行き来では、下のカプセルを動かさない */
+    addEventListener('pagereveal', async (e) => {
+      const vt = e.viewTransition, from = window.navigation?.activation?.from?.url;
+      vt?.ready.catch(() => {});   // 画面が隠れているときなど、動かせなかっただけなら何もしない
+      if (!vt || !from) return;
+      const p = new URL(from).pathname, tabs = ['/blog/', '/diary/'];
+      if (tabs.includes(p) && tabs.includes(location.pathname)) vt.types?.add('tabs');
+      const t = [...document.querySelectorAll('.row a.head')].find((a) => new URL(a.href).pathname === p)?.querySelector('.ti');
+      if (!t) return;
+      t.style.viewTransitionName = 'title';
+      try { await vt.finished; } catch {}
+      t.style.viewTransitionName = '';
+    });
+  </script>
+</head>
+<body>
+  <slot />
+  <template id="menu">
+    <div class="pop">
+      <a href="https://super-hiko14.com/"><Fragment set:html={I.home} /><span>トップに戻る</span></a>
+      <div class="seg" role="group" aria-label="明るさ"><div class="th"></div><button data-v="auto">自動</button><button data-v="light">ライト</button><button data-v="dark">ダーク</button></div>
+    </div>
+  </template>
+  <script>import '../scripts/site.js';</script>
+</body>
+</html>
